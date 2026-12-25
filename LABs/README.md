@@ -1,0 +1,13 @@
+# Lab Solutions
+
+One possible solution for each lab of the course. Try to do the lab before looking at the code.
+
+| Folder | Lab | Module |
+| --- | --- | --- |
+| [gpio-multiple-buttons](gpio-multiple-buttons) | Multiple buttons and LEDs | GPIO |
+| [gpio-interrupt-both-edges](gpio-interrupt-both-edges) | Interrupt on both edges | GPIO |
+| [pwm-multiple-fades](pwm-multiple-fades) | Independent fades | PWM |
+| [adc-ldr](adc-ldr) | LDR with ADC | ADC |
+| [freertos-task-monitor](freertos-task-monitor) | Task control | FreeRTOS |
+| [freertos-queue-buttons](freertos-queue-buttons) | Buttons with queue | FreeRTOS |
+| [freertos-event-group-button](freertos-event-group-button) | Event group with button | FreeRTOS |
