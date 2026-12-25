@@ -1,6 +1,6 @@
-# Academia ESP32 Profissional - Challenge Solutions
+# Academia ESP32 Profissional - Challenge and Lab Solutions
 
-This repository contains one possible solution for the challenges of the course "Academia ESP32 Profissional" by Fábio Souza. Try to solve each challenge before looking at the code.
+This repository contains one possible solution for the challenges and labs of the course "Academia ESP32 Profissional" by Fábio Souza. Try to solve each one before looking at the code.
 
 The course is available at:
 https://cursos.embarcados.com.br/cursos/academia-esp32-profissional/
@@ -14,6 +14,10 @@ https://cursos.embarcados.com.br/cursos/academia-esp32-profissional/
 | [3-Desafio](3-Desafio) | Home automation with ESP-NOW and MQTT |
 | [6-Desafio](6-Desafio) | Smart plug with ESP RainMaker |
 | [7-Desafio](7-Desafio) | Battery data logger |
+
+## Labs
+
+The solutions of the labs are in the [LABs](LABs) folder.
 
 The course uses ESP-IDF 6.1, and the projects also build with 5.5.
 
