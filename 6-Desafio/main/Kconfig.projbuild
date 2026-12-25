@@ -1,0 +1,35 @@
+menu "Smart Plug Configuration"
+
+    config RESET_BUTTON_GPIO
+        int "Reset button GPIO"
+        default 9 if IDF_TARGET_ESP32C3 || IDF_TARGET_ESP32C6
+        default 0
+        help
+            Hold for 3 seconds to erase the Wi-Fi credentials or 10 seconds
+            to restore the factory settings.
+
+    config PLUG1_RELAY_GPIO
+        int "Plug 1: relay GPIO"
+        default 12
+
+    config PLUG1_BUTTON_GPIO
+        int "Plug 1: button GPIO"
+        default 2
+
+    config PLUG2_RELAY_GPIO
+        int "Plug 2: relay GPIO"
+        default 13
+
+    config PLUG2_BUTTON_GPIO
+        int "Plug 2: button GPIO"
+        default 3
+
+    config RELAY_ACTIVE_LEVEL
+        int "Relay active level"
+        range 0 1
+        default 1
+        help
+            1 for LEDs and relays that turn on with a high level.
+            0 for relay modules that turn on with a low level.
+
+endmenu

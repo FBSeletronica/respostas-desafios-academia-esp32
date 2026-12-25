@@ -1,0 +1,45 @@
+menu "Data Logger Configuration"
+
+    config LOGGER_WIFI_SSID
+        string "WiFi SSID"
+        default "myssid"
+
+    config LOGGER_WIFI_PASSWORD
+        string "WiFi Password"
+        default "mypassword"
+
+    config LOGGER_BROKER_URL
+        string "Broker URL"
+        default "mqtt://mqtt.eclipseprojects.io"
+
+    config LOGGER_TOPIC
+        string "MQTT topic"
+        default "academia-esp32/logger/change-me"
+        help
+            The default broker is public: use a name of your own.
+
+    config LOGGER_INTERVAL_S
+        int "Interval between readings (seconds)"
+        range 5 3600
+        default 60
+
+    config LOGGER_BATCH_SIZE
+        int "Readings per transmission"
+        range 1 60
+        default 10
+        help
+            The Wi-Fi is turned on only when this number of readings is reached.
+
+    config LOGGER_BUTTON_GPIO
+        int "Button that wakes the board and sends the data now"
+        range 0 21
+        default 2
+
+    config LOGGER_STAY_AWAKE
+        bool "Test mode: wait instead of entering deep sleep"
+        default y
+        help
+            In deep sleep, the USB port of the ESP32-S2 disappears and the monitor closes.
+            Use the test mode to follow the log and disable it to measure the consumption.
+
+endmenu

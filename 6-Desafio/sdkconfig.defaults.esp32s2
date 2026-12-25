@@ -1,0 +1,4 @@
+# The ESP32-S2 has no Bluetooth: provisioning uses Wi-Fi (SoftAP)
+CONFIG_BT_ENABLED=n
+# Logs through the native USB port (Franzininho WiFi)
+CONFIG_ESP_CONSOLE_USB_CDC=y
