@@ -12,6 +12,8 @@ https://cursos.embarcados.com.br/cursos/academia-esp32-profissional/
 | [1-Desafio](1-Desafio) | Environmental monitoring with MQTT |
 | [2-Desafio](2-Desafio) | Smart school bell |
 | [3-Desafio](3-Desafio) | Home automation with ESP-NOW and MQTT |
+| [6-Desafio](6-Desafio) | Smart plug with ESP RainMaker |
+| [7-Desafio](7-Desafio) | Battery data logger |
 
 The course uses ESP-IDF 6.1, and the projects also build with 5.5.
 
