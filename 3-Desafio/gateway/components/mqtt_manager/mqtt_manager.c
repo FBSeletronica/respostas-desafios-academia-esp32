@@ -1,12 +1,16 @@
 #include "mqtt_manager.h"
 #include "wifi_manager.h"
 
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "esp_log.h"
 #include "mqtt_client.h"
+#include <string.h>
 
 static const char *TAG = "mqtt_manager";
 static esp_mqtt_client_handle_t client = NULL;
 static mqtt_message_callback_t app_message_callback = NULL;
+static mqtt_connected_callback_t app_connected_callback = NULL;
 
 // Handler de eventos MQTT
 static void mqtt_event_handler_cb(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data)
@@ -16,6 +20,9 @@ static void mqtt_event_handler_cb(void *handler_args, esp_event_base_t base, int
     switch (event->event_id) {
         case MQTT_EVENT_CONNECTED:
             ESP_LOGI(TAG, "Conectado ao broker MQTT.");
+            if (app_connected_callback) {
+                app_connected_callback();
+            }
             break;
         case MQTT_EVENT_DISCONNECTED:
             ESP_LOGI(TAG, "Desconectado do broker MQTT.");
@@ -47,7 +54,7 @@ esp_err_t mqtt_manager_init(void)
     }
 
     const esp_mqtt_client_config_t mqtt_cfg = {
-    .broker.address.uri = "mqtt://broker.hivemq.com"    // trocar pelo broker desejado
+        .broker.address.uri = CONFIG_BROKER_URL
     };
 
     client = esp_mqtt_client_init(&mqtt_cfg);
@@ -75,6 +82,12 @@ esp_err_t mqtt_manager_publish(const char* topic, const char* payload)
     return (msg_id >= 0) ? ESP_OK : ESP_FAIL;
 }
 
+// Registra um callback chamado a cada conexão com o broker
+void mqtt_manager_set_connected_callback(mqtt_connected_callback_t callback)
+{
+    app_connected_callback = callback;
+}
+
 // Registra um callback de mensagem recebida
 void mqtt_manager_set_callback(mqtt_message_callback_t callback)
 {
@@ -89,4 +102,3 @@ esp_err_t mqtt_manager_subscribe(const char* topic)
     ESP_LOGI(TAG, "Assinando tópico: %s (msg_id=%d)", topic, msg_id);
     return (msg_id >= 0) ? ESP_OK : ESP_FAIL;
 }
-

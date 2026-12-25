@@ -5,7 +5,6 @@
 
 #define MAX_DEVICES 20
 #define ESPNOW_PAYLOAD_MAX_SIZE 250
-#define MQTT_BASE_TOPIC "home"
 
 typedef enum {
     DEVICE_TYPE_BUTTON = 0,
@@ -26,6 +25,9 @@ typedef struct {
     uint8_t command;
     uint32_t timestamp;
 } espnow_message_t;
+
+// Comando enviado pelo relé para avisar que está ligado
+#define COMMAND_PRESENCE 2
 
 typedef enum {
     STATUS_OK = 0,

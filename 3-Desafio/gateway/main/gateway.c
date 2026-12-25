@@ -1,5 +1,5 @@
 /*
-    Gateway principal para gerenciar dispositivos IoT via ESP-NOW e MQTT.a64l
+    Gateway principal para gerenciar dispositivos IoT via ESP-NOW e MQTT.
 
     Este código é responsável por receber mensagens de dispositivos via ESP-NOW,
     registrar novos dispositivos, e encaminhar comandos via MQTT para dispositivos controláveis.
@@ -9,19 +9,60 @@
 */
 
 #include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include "wifi_manager.h"
 #include "mqtt_manager.h"
 #include "espnow_manager.h"
 #include "device_registry.h" 
 #include "common.h"
 #include "esp_mac.h"
-#include "esp_now.h"
-#include "esp_wifi.h"
-#include "esp_private/wifi.h"
 #include "esp_log.h"
 #include "cJSON.h"
 
 static const char *TAG = "gateway_main";
+
+// Estado de cada relé, pelo ID
+static bool relay_state[256];
+
+// Assina o tópico de comando de um relé
+static void subscribe_relay(const device_info_t *device)
+{
+    char topic[64];
+    snprintf(topic, sizeof(topic), CONFIG_MQTT_BASE_TOPIC "/%d/%d/set", device->type, device->id);
+    mqtt_manager_subscribe(topic);
+}
+
+// Chamado a cada conexão com o broker: refaz as inscrições
+static void on_mqtt_connected(void)
+{
+    device_info_t device;
+    for (size_t i = 0; device_registry_get(i, &device) == STATUS_OK; i++) {
+        if (device.type == DEVICE_TYPE_RELAY) {
+            subscribe_relay(&device);
+        }
+    }
+}
+
+// Envia um comando ao relé com o ID informado
+static void set_relay(uint8_t id, bool on)
+{
+    device_info_t device;
+    if (device_registry_find_by_type_id(DEVICE_TYPE_RELAY, id, &device) != STATUS_OK) {
+        ESP_LOGW(TAG, "Relé %d ainda não registrado", id);
+        return;
+    }
+
+    espnow_message_t message = {
+        .type = device.type,
+        .id = device.id,
+        .command = on,
+        .timestamp = 0
+    };
+    if (espnow_manager_send(device.mac, &message) == ESP_OK) {
+        relay_state[id] = on;
+    }
+}
 
 // callback para receber mensagens ESP-NOW
 static void on_espnow_message_received(const uint8_t *mac_addr, const espnow_message_t *message)
@@ -46,27 +87,11 @@ static void on_espnow_message_received(const uint8_t *mac_addr, const espnow_mes
             device = new_device;
             ESP_LOGI(TAG, "Dispositivo registrado com sucesso: tipo=%d, id=%d", device.type, device.id);
 
+            espnow_manager_add_peer(mac_addr);
+
             // Assina o tópico se o dispositivo for controlável
             if (device.type == DEVICE_TYPE_RELAY) {
-                char topic[64];
-                snprintf(topic, sizeof(topic), "%s/%d/%d/set", MQTT_BASE_TOPIC, device.type, device.id);
-                mqtt_manager_subscribe(topic);
-            }
-
-            // Adiciona como peer ESP-NOW
-            if (!esp_now_is_peer_exist(mac_addr)) {
-                esp_now_peer_info_t peer = {0};
-                memcpy(peer.peer_addr, mac_addr, 6);
-                peer.channel = 6;  // mesmo canal do gateway
-                peer.ifidx = ESP_IF_WIFI_STA;
-                peer.encrypt = false;
-
-                esp_err_t err = esp_now_add_peer(&peer);
-                if (err == ESP_OK) {
-                    ESP_LOGI(TAG, "Peer adicionado com sucesso: %s", mac_str);
-                } else {
-                    ESP_LOGE(TAG, "Falha ao adicionar peer: %s (%s)", mac_str, esp_err_to_name(err));
-                }
+                subscribe_relay(&device);
             }
         } else {
             ESP_LOGE(TAG, "Falha ao registrar novo dispositivo");
@@ -74,9 +99,18 @@ static void on_espnow_message_received(const uint8_t *mac_addr, const espnow_mes
         }
     }
 
+    // O botão e o sensor controlam o relé que tem o mesmo ID
+    if (device.type == DEVICE_TYPE_BUTTON) {
+        set_relay(device.id, !relay_state[device.id]);
+    } else if (device.type == DEVICE_TYPE_MOTION_SENSOR) {
+        set_relay(device.id, message->command);
+    } else if (device.type == DEVICE_TYPE_RELAY && message->command == COMMAND_PRESENCE) {
+        relay_state[device.id] = false; // O relé acabou de ligar e começa desligado
+    }
+
     // Monta o tópico e a mensagem MQTT
     char topic[64];
-    snprintf(topic, sizeof(topic), "%s/%d/%d/event", MQTT_BASE_TOPIC, device.type, device.id);
+    snprintf(topic, sizeof(topic), CONFIG_MQTT_BASE_TOPIC "/%d/%d/event", device.type, device.id);
 
     cJSON *root = cJSON_CreateObject();
     cJSON_AddStringToObject(root, "mac", mac_str);
@@ -99,15 +133,13 @@ static void on_mqtt_message_received(const char *topic, const char *payload)
 
     // Aqui o formato esperado é home/<device_type>/<device_id>/set
     int device_type, device_id;
-    if (sscanf(topic, MQTT_BASE_TOPIC"/%d/%d/set", &device_type, &device_id) != 2) {
+    if (sscanf(topic, CONFIG_MQTT_BASE_TOPIC"/%d/%d/set", &device_type, &device_id) != 2) {
         ESP_LOGW(TAG, "Tópico MQTT não reconhecido: %s", topic);
         return;
     }
 
-    // Buscar device_info
-    device_info_t device;
-    if (device_registry_find_by_type_id(device_type, device_id, &device) != STATUS_OK) {
-        ESP_LOGW(TAG, "Dispositivo não encontrado para comando MQTT");
+    if (device_type != DEVICE_TYPE_RELAY || device_id < 0 || device_id > 255) {
+        ESP_LOGW(TAG, "Somente relés recebem comandos");
         return;
     }
 
@@ -125,14 +157,7 @@ static void on_mqtt_message_received(const char *topic, const char *payload)
         return;
     }
 
-    espnow_message_t message = {
-        .type = device.type,
-        .id = device.id,
-        .command = (uint8_t)cmd->valueint,
-        .timestamp = 0 
-    };
-
-    espnow_manager_send(device.mac, &message);
+    set_relay(device_id, cmd->valueint != 0);
 
     cJSON_Delete(root);
 }
@@ -148,26 +173,26 @@ void app_main(void)
             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 
 
-    // Inicializar Wi-Fi
+    // Inicializar Wi-Fi (e a NVS)
     wifi_manager_init();
-
-    // Imprime o MAC do gateway
-    uint8_t primary;
-    wifi_second_chan_t second;
-    esp_wifi_get_channel(&primary, &second);
-    ESP_LOGI(TAG, "Canal Wi-Fi do gateway: %d", primary);
-
-
-    // Inicializar MQTT
-    mqtt_manager_init();
-    mqtt_manager_set_callback(on_mqtt_message_received);
-
-    // Inicializar ESP-NOW
-    espnow_manager_init();
-    espnow_manager_set_receive_callback(on_espnow_message_received);
 
     // Inicializar Registro de Dispositivos
     device_registry_init();
+
+    // Inicializar ESP-NOW e adicionar os dispositivos já registrados
+    espnow_manager_init();
+    device_info_t device;
+    for (size_t i = 0; device_registry_get(i, &device) == STATUS_OK; i++) {
+        espnow_manager_add_peer(device.mac);
+    }
+
+    // Inicializar MQTT
+    mqtt_manager_set_callback(on_mqtt_message_received);
+    mqtt_manager_set_connected_callback(on_mqtt_connected);
+    mqtt_manager_init();
+
+    // A partir daqui o gateway aceita mensagens dos nós
+    espnow_manager_set_receive_callback(on_espnow_message_received);
 
     // Sinaliza que o gateway está pronto
     ESP_LOGI(TAG, "Gateway pronto!");

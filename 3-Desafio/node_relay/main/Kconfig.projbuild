@@ -1,0 +1,27 @@
+menu "Node Configuration"
+
+    config GATEWAY_MAC
+        string "Gateway MAC address"
+        default "00:00:00:00:00:00"
+        help
+            MAC address shown in the log of the gateway.
+
+    config ESPNOW_CHANNEL
+        int "Wi-Fi channel"
+        range 1 13
+        default 6
+        help
+            Channel shown in the log of the gateway after it connects to the Wi-Fi.
+
+    config NODE_ID
+        int "Node ID"
+        range 1 255
+        default 1
+        help
+            The button and the sensor control the relay with the same ID.
+
+    config RELAY_GPIO
+        int "Relay GPIO"
+        default 14
+
+endmenu

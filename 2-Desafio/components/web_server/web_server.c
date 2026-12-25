@@ -1,9 +1,13 @@
 #include "web_server.h"
 #include "nvs_storage.h"
+#include "alarm_manager.h"
+#include "event_log.h"
 #include "esp_log.h"
 #include "esp_http_server.h"
 #include "cJSON.h"
 #include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 static const char *TAG = "WEB_SERVER";
 static httpd_handle_t server = NULL;
@@ -33,10 +37,21 @@ static esp_err_t get_alarms_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+// Lê um campo numérico e confere se está entre 0 e max
+static bool get_field(const cJSON *root, const char *name, int max, int *value)
+{
+    const cJSON *item = cJSON_GetObjectItem(root, name);
+    if (!cJSON_IsNumber(item) || item->valueint < 0 || item->valueint > max) {
+        return false;
+    }
+    *value = item->valueint;
+    return true;
+}
+
 static esp_err_t post_alarm_handler(httpd_req_t *req)
 {
     char buf[200];
-    int ret = httpd_req_recv(req, buf, sizeof(buf));
+    int ret = httpd_req_recv(req, buf, sizeof(buf) - 1);
     if (ret <= 0) {
         return ESP_FAIL;
     }
@@ -49,12 +64,17 @@ static esp_err_t post_alarm_handler(httpd_req_t *req)
     }
 
     alarm_t alarm;
-    alarm.hour = cJSON_GetObjectItem(root, "hour")->valueint;
-    alarm.minute = cJSON_GetObjectItem(root, "minute")->valueint;
-    alarm.weekday = cJSON_GetObjectItem(root, "weekday")->valueint;
-    alarm.melody = cJSON_GetObjectItem(root, "melody")->valueint;
+    if (!get_field(root, "hour", 23, &alarm.hour) ||
+        !get_field(root, "minute", 59, &alarm.minute) ||
+        !get_field(root, "weekday", 6, &alarm.weekday) ||
+        !get_field(root, "melody", 3, &alarm.melody)) {
+        cJSON_Delete(root);
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Campo ausente ou fora da faixa");
+        return ESP_FAIL;
+    }
 
     if (nvs_storage_save_alarm(&alarm)) {
+        alarm_manager_reload();
         httpd_resp_sendstr(req, "Alarme salvo com sucesso!");
     } else {
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Falha ao salvar alarme");
@@ -67,6 +87,7 @@ static esp_err_t post_alarm_handler(httpd_req_t *req)
 static esp_err_t delete_alarms_handler(httpd_req_t *req)
 {
     if (nvs_storage_clear_alarms()) {
+        alarm_manager_reload();
         httpd_resp_sendstr(req, "Alarmes apagados com sucesso!");
     } else {
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Falha ao apagar alarmes");
@@ -74,15 +95,15 @@ static esp_err_t delete_alarms_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
-static esp_err_t root_get_handler(httpd_req_t *req)
+static esp_err_t send_file(httpd_req_t *req, const char *path, const char *type)
 {
-    FILE* f = fopen("/spiffs/alarm_manager.html", "r");
+    FILE* f = fopen(path, "r");
     if (f == NULL) {
         httpd_resp_send_404(req);
         return ESP_FAIL;
     }
 
-    httpd_resp_set_type(req, "text/html");
+    httpd_resp_set_type(req, type);
 
     char buffer[512];
     size_t read_bytes;
@@ -94,10 +115,22 @@ static esp_err_t root_get_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+static esp_err_t root_get_handler(httpd_req_t *req)
+{
+    return send_file(req, "/spiffs/alarm_manager.html", "text/html");
+}
+
+// Registro de eventos, com data e hora
+static esp_err_t get_events_handler(httpd_req_t *req)
+{
+    return send_file(req, EVENT_LOG_PATH, "text/plain; charset=utf-8");
+}
+
 void web_server_start(void)
 {
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.server_port = 80;
+    config.stack_size = 6144;
 
     ESP_LOGI(TAG, "Iniciando Web Server na porta %d...", config.server_port);
 
@@ -139,9 +172,16 @@ void web_server_start(void)
         };
         httpd_register_uri_handler(server, &delete_alarms_uri);
 
+        // GET /events
+        httpd_uri_t get_events_uri = {
+            .uri       = "/events",
+            .method    = HTTP_GET,
+            .handler   = get_events_handler,
+            .user_ctx  = NULL
+        };
+        httpd_register_uri_handler(server, &get_events_uri);
+
     } else {
         ESP_LOGE(TAG, "Falha ao iniciar Web Server");
     }
 }
-
-

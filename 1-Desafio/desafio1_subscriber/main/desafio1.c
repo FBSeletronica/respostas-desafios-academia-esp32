@@ -16,6 +16,7 @@
 * No warranty of any kind is provided.
 *******************************************************************************/
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 //freertos includes
@@ -33,7 +34,7 @@
 static const char *TAG = "MQTT Subscriber device";
 
 //LED pin mapping
-#define LED_VERMELHO GPIO_NUM_14
+#define LED_RED GPIO_NUM_14
 
 //main func
 void app_main(void)
@@ -56,8 +57,8 @@ void app_main(void)
 
     // Wait for the MQTT connection to be established to subscribe to a topic
     if (xSemaphoreTake(xSemaphoreMqttConnected, pdMS_TO_TICKS(10000)) == pdTRUE) {
-      ESP_LOGI(TAG, "MQTT Conected! Subscribing to a topic...");
-      mqtt_app_subscribe("esp32/alert", 0);
+      ESP_LOGI(TAG, "MQTT Connected! Subscribing to a topic...");
+      mqtt_app_subscribe(CONFIG_MQTT_BASE_TOPIC "/alert", 0);
     } 
     else 
     {
@@ -65,9 +66,9 @@ void app_main(void)
     }
 
     //initialize LED
-    gpio_reset_pin(LED_VERMELHO);
-    gpio_set_direction(LED_VERMELHO, GPIO_MODE_OUTPUT);
-    gpio_set_level(LED_VERMELHO, 0);
+    gpio_reset_pin(LED_RED);
+    gpio_set_direction(LED_RED, GPIO_MODE_OUTPUT);
+    gpio_set_level(LED_RED, 0);
 
     //process messages
     mqtt_message_t msg;
@@ -80,10 +81,10 @@ void app_main(void)
           ESP_LOGI(TAG, "Processing message: [%s] %s", msg.topic, msg.data);
 
           //check if the message is for the LED
-          if (strcmp(msg.topic, "esp32/alert") == 0) 
+          if (strcmp(msg.topic, CONFIG_MQTT_BASE_TOPIC "/alert") == 0) 
           {
               int alert = atoi(msg.data);
-              gpio_set_level(LED_VERMELHO, alert);
+              gpio_set_level(LED_RED, alert);
           }
       }
   }                                  

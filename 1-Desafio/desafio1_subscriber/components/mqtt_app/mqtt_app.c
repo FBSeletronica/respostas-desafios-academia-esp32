@@ -1,7 +1,11 @@
+#include <stdio.h>
+#include <string.h>
 #include "mqtt_app.h"
 
 static const char *TAG = "MQTT Client";
 static esp_mqtt_client_handle_t client;     //handler for mqtt client
+static char subscribed_topic[MQTT_MAX_TOPIC_LEN];   //topic subscribed again after a reconnection
+static int subscribed_qos;
 QueueHandle_t xQueueMqtt;                   //message queue for mqtt messages
 SemaphoreHandle_t xSemaphoreMqttConnected;  //semaphore to indicate mqtt connection
 
@@ -15,6 +19,11 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
     {
         case MQTT_EVENT_CONNECTED:
             ESP_LOGI(TAG, "Connected to MQTT Broker");
+
+            // The broker forgets the subscription when the connection is lost
+            if (subscribed_topic[0] != '\0') {
+                esp_mqtt_client_subscribe(client, subscribed_topic, subscribed_qos);
+            }
             
             // Give the semaphore to indicate connection
             if (xSemaphoreMqttConnected != NULL) {
@@ -22,7 +31,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
             }
             break;
         case MQTT_EVENT_DISCONNECTED:
-            ESP_LOGW(TAG, "Desconnected from MQTT Broker");
+            ESP_LOGW(TAG, "Disconnected from MQTT Broker");
             
             // Take the semaphore to indicate disconnection
             if (xSemaphoreMqttConnected != NULL) {
@@ -83,7 +92,6 @@ void mqtt_app_start(void)
     // Initialize the MQTT client
     esp_mqtt_client_config_t mqtt_cfg = {
         .broker.address.uri = CONFIG_BROKER_URL,
-        .broker.address.port = 1883,
     };
     client = esp_mqtt_client_init(&mqtt_cfg);
     esp_mqtt_client_register_event(client, ESP_EVENT_ANY_ID, mqtt_event_handler, NULL);
@@ -91,19 +99,21 @@ void mqtt_app_start(void)
 }
 
 void mqtt_app_subscribe(const char *topic, int qos) {
+    snprintf(subscribed_topic, sizeof(subscribed_topic), "%s", topic);
+    subscribed_qos = qos;
     int msg_id = esp_mqtt_client_subscribe(client, topic, qos);
     ESP_LOGI(TAG, "Sent Subscribe, msg_id=%d", msg_id);
 }
 
 void mqtt_app_unsubscribe(char *topic)
 {
+    subscribed_topic[0] = '\0';
     int msg_id = esp_mqtt_client_unsubscribe(client, topic);
     ESP_LOGI(TAG, "Sent unsubscribe successful, msg_id=%d", msg_id);
 }
 
-// Publica uma mensagem MQTT
+// Publish an MQTT message
 void mqtt_app_publish(const char *topic, const char *payload, int qos, int retain) {
     int msg_id = esp_mqtt_client_publish(client, topic, payload, strlen(payload), qos, retain);
     ESP_LOGI(TAG, "Sent Message, msg_id=%d", msg_id);
 }
-

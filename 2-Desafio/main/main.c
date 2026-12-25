@@ -12,6 +12,8 @@
 #include "esp_spiffs.h"
 #include "esp_log.h"
 #include "alarm_audio_manager.h"
+#include "led_rgb.h"
+#include "event_log.h"
 
 static const char *TAG = "MAIN";
 
@@ -43,9 +45,15 @@ void init_spiffs(void)
 
 static void on_wifi_connected(void)
 {
+    // Este callback também é chamado nas reconexões
+    static bool started = false;
+    if (started) {
+        return;
+    }
+    started = true;
+
     ESP_LOGI(TAG, "Wi-Fi conectado! Sincronizando NTP...");
     ntp_manager_start();    // Sincroniza NTP
-    init_spiffs();          // Monta SPIFFS
     web_server_start();     // Inicia o Web Server
 }
 
@@ -56,15 +64,15 @@ void app_main(void)
     ESP_LOGI(TAG, "Inicializando armazenamento NVS...");
     nvs_storage_init();
 
-    ESP_LOGI(TAG, "Inicializando Wi-Fi Manager...");
-    wifi_manager_init(NULL, NULL, on_wifi_connected);
+    ESP_LOGI(TAG, "Inicializando SPIFFS...");
+    init_spiffs();
+    led_rgb_init();
 
     ESP_LOGI(TAG, "Inicializando Botões...");
     button_manager_init();
 
     ESP_LOGI(TAG, "Inicializando Buzzer...");
     buzzer_manager_init();
-    //ntp_manager_start();
 
     ESP_LOGI(TAG, "Inicializando Alarm Manager...");
     alarm_manager_init();
@@ -74,6 +82,9 @@ void app_main(void)
 
     ESP_LOGI(TAG, "Inicializando Display Manager...");
     display_manager_init();
+
+    ESP_LOGI(TAG, "Inicializando Wi-Fi Manager...");
+    wifi_manager_init(on_wifi_connected);
 
     // Registra botões da Franzininho WiFi LAB01
     button_manager_add_button(GPIO_NUM_7, BUTTON_PULL_UP, NULL); // BT_UP
@@ -91,7 +102,10 @@ void app_main(void)
         // Emergência: BT_B (GPIO_NUM_3)
         if (button_manager_was_pressed(GPIO_NUM_3)) {
             display_manager_set_screen(SCREEN_EMERGENCY);
+            event_log_add("Emergência");
+            led_rgb_set_color(255, 0, 0);
             alarm_audio_manager_play(ALARM_AUDIO_TYPE_EMERGENCY);
+            buzzer_manager_play(BUZZER_MELODY_ALARM, 1000);
             vTaskDelay(pdMS_TO_TICKS(100)); // debounce
             continue;
         }
@@ -102,6 +116,10 @@ void app_main(void)
             case SCREEN_MAIN:
                 if (button_manager_was_pressed(GPIO_NUM_2)) {  // BT_A = ENTER
                     display_manager_set_screen(SCREEN_MENU);
+                    buzzer_manager_play(BUZZER_MELODY_BEEP, 100);
+                }
+                if (button_manager_was_pressed(GPIO_NUM_5)) { // BT_RIGHT = liga/desliga alarmes
+                    alarm_manager_set_enabled(!alarm_manager_is_enabled());
                     buzzer_manager_play(BUZZER_MELODY_BEEP, 100);
                 }
                 break;
@@ -148,6 +166,7 @@ void app_main(void)
                 if (button_manager_was_pressed(GPIO_NUM_2) || button_manager_was_pressed(GPIO_NUM_6)) {
                     display_manager_set_screen(SCREEN_MAIN);
                     alarm_audio_manager_stop();
+                    led_rgb_set_color(0, 0, 0);
                     buzzer_manager_play(BUZZER_MELODY_BEEP, 100);
                 }
                 break;

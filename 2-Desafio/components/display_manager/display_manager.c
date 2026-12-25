@@ -46,7 +46,7 @@ void display_manager_init(void)
 
 void display_manager_update(void)
 {
-    struct tm timeinfo;
+    struct tm timeinfo = {0};
     bool time_valid = ntp_manager_get_time(&timeinfo);
 
     if (current_screen == SCREEN_MAIN) {
@@ -119,7 +119,7 @@ void display_manager_update(void)
     else if (current_screen == SCREEN_EMERGENCY) {
         if (force_screen_update) {
             ssd1306_clear_screen(&dev, true);
-            ssd1306_display_text(&dev, 3, "!!! EMERGENCIA !!!", strlen("!!! EMERGENCIA !!!"), true);
+            ssd1306_display_text(&dev, 3, "!! EMERGENCIA !!", strlen("!! EMERGENCIA !!"), true);
             force_screen_update = false;
             last_screen_displayed = SCREEN_EMERGENCY;
         }

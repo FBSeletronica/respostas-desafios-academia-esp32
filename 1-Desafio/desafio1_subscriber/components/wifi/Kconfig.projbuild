@@ -1,4 +1,4 @@
-menu "WiFi Configuration"
+menu "Example Configuration"
 
     config ESP_WIFI_SSID
         string "WiFi SSID"

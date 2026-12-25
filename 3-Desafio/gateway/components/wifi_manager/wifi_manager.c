@@ -4,13 +4,8 @@
 #include "esp_event.h"
 #include "nvs_flash.h"
 
-#define WIFI_SSID      "XXXXXXXXX"
-#define WIFI_PASS      "XXXXXXXXXXXXX"
-#define WIFI_MAX_RETRY 5
-
 static const char *TAG = "wifi_manager";
-static int s_retry_num = 0;
-static bool s_connected = false;
+static volatile bool s_connected = false;
 
 // Eventos de Wi-Fi
 static void wifi_event_handler(void* arg, esp_event_base_t event_base,
@@ -22,20 +17,17 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base,
             esp_wifi_connect();
             break;
         case WIFI_EVENT_STA_DISCONNECTED:
-            if (s_retry_num < WIFI_MAX_RETRY) {
-                esp_wifi_connect();
-                s_retry_num++;
-                ESP_LOGI(TAG, "Tentando reconectar ao Wi-Fi...");
-            } else {
-                ESP_LOGI(TAG, "Falha ao conectar ao Wi-Fi.");
-            }
             s_connected = false;
+            ESP_LOGW(TAG, "Wi-Fi desconectado. Tentando reconectar...");
+            esp_wifi_connect();
             break;
         }
     } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
-        s_retry_num = 0;
+        uint8_t channel;
+        wifi_second_chan_t second;
+        esp_wifi_get_channel(&channel, &second);
         s_connected = true;
-        ESP_LOGI(TAG, "Conectado ao Wi-Fi com sucesso.");
+        ESP_LOGI(TAG, "Conectado ao Wi-Fi. Use o canal %d no menuconfig dos nós.", channel);
     }
 }
 
@@ -72,15 +64,17 @@ esp_err_t wifi_manager_init(void)
 
     wifi_config_t wifi_config = {
         .sta = {
-            .ssid = WIFI_SSID,
-            .password = WIFI_PASS,
-            .channel = 1,
+            .ssid = CONFIG_ESP_WIFI_SSID,
+            .password = CONFIG_ESP_WIFI_PASSWORD,
             .threshold.authmode = WIFI_AUTH_WPA2_PSK,
         },
     };
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
     ESP_ERROR_CHECK(esp_wifi_start());
+
+    // Sem economia de energia, para não perder mensagens ESP-NOW
+    ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
 
     ESP_LOGI(TAG, "wifi_manager iniciado.");
 

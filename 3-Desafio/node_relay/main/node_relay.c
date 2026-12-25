@@ -1,13 +1,15 @@
 /*
 * ESP-NOW Relay Node
 * Este código implementa um nó ESP-NOW que atua como um relé controlado por comandos recebidos via ESP-NOW.
-* O relé é conectado ao GPIO 14 e pode ser ligado ou desligado por comandos enviados de um gateway.
+* O relé é conectado ao GPIO definido no menuconfig (14 por padrão) e pode ser ligado ou desligado por comandos enviados de um gateway.
 * O nó também envia uma mensagem de presença ao gateway para indicar que está ativo.
 
 * Autor: Fábio Souza  
 * Data:  02/06/2025
 */
 
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -20,11 +22,21 @@
 
 #include "common.h"
 
-#define RELAY_GPIO 14
+#define RELAY_GPIO CONFIG_RELAY_GPIO
 #define TAG "espnow_node_relay"
 
-// MAC do gateway
-static const uint8_t gateway_mac[6] = { 0x58, 0xBF, 0x25, 0x9F, 0x9E, 0x84 };
+// Lê o MAC do gateway configurado no menuconfig
+static uint8_t gateway_mac[6];
+
+static void load_gateway_mac(void)
+{
+    if (sscanf(CONFIG_GATEWAY_MAC, "%hhx:%hhx:%hhx:%hhx:%hhx:%hhx",
+               &gateway_mac[0], &gateway_mac[1], &gateway_mac[2],
+               &gateway_mac[3], &gateway_mac[4], &gateway_mac[5]) != 6) {
+        ESP_LOGE(TAG, "MAC do gateway inválido. Confira o menuconfig.");
+        abort();
+    }
+}
 
 // Callback para pacotes recebidos
 static void on_espnow_recv(const esp_now_recv_info_t *recv_info, const uint8_t *data, int len)
@@ -38,7 +50,7 @@ static void on_espnow_recv(const esp_now_recv_info_t *recv_info, const uint8_t *
 
     ESP_LOGI(TAG, "Comando recebido: tipo=%d id=%d cmd=%d", msg->type, msg->id, msg->command);
 
-    if (msg->type == DEVICE_TYPE_RELAY && msg->id == 1) {
+    if (msg->type == DEVICE_TYPE_RELAY && msg->id == CONFIG_NODE_ID) {
         gpio_set_level(RELAY_GPIO, msg->command ? 1 : 0);
         ESP_LOGI(TAG, "Relé %s", msg->command ? "LIGADO" : "DESLIGADO");
     }
@@ -49,6 +61,7 @@ void app_main(void)
 {
     ESP_LOGI(TAG, "Inicializando nó ESP-NOW (RELÉ)");
 
+    load_gateway_mac();
     ESP_ERROR_CHECK(nvs_flash_init());
 
     // Wi-Fi STA + fixar canal do gateway
@@ -62,7 +75,7 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_wifi_start());
 
     // Fixar canal igual ao do gateway
-    ESP_ERROR_CHECK(esp_wifi_set_channel(6, WIFI_SECOND_CHAN_NONE)); // ajuste conforme necessário
+    ESP_ERROR_CHECK(esp_wifi_set_channel(CONFIG_ESPNOW_CHANNEL, WIFI_SECOND_CHAN_NONE));
 
     // Inicializa ESP-NOW
     ESP_ERROR_CHECK(esp_now_init());
@@ -71,8 +84,8 @@ void app_main(void)
     // Adiciona o gateway como peer 
     esp_now_peer_info_t peer = {0};
     memcpy(peer.peer_addr, gateway_mac, 6);
-    peer.channel = 6;
-    peer.ifidx = ESP_IF_WIFI_STA;
+    peer.channel = CONFIG_ESPNOW_CHANNEL;
+    peer.ifidx = WIFI_IF_STA;
     peer.encrypt = false;
     ESP_ERROR_CHECK(esp_now_add_peer(&peer));
 
@@ -90,8 +103,8 @@ void app_main(void)
     // Envia mensagem de presença para o gateway
     espnow_message_t presence = {
         .type = DEVICE_TYPE_RELAY,
-        .id = 1,
-        .command = 2, // presença
+        .id = CONFIG_NODE_ID,
+        .command = COMMAND_PRESENCE,
         .timestamp = (uint32_t)(esp_timer_get_time() / 1000)
     };
 
