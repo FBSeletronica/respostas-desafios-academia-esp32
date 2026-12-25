@@ -2,15 +2,11 @@
 #include "esp_wifi.h"
 #include "esp_event.h"
 #include "esp_log.h"
-#include "nvs_flash.h"
 
 static const char *TAG = "WIFI_MANAGER";
 
 static wifi_connected_callback_t wifi_connected_cb = NULL;
 static bool is_connected = false;
-
-#define WIFI_SSID      "myssid"   
-#define WIFI_PASSWORD  "mypassword"
 
 static void wifi_event_handler(void* arg, esp_event_base_t event_base,
                                int32_t event_id, void* event_data)
@@ -32,11 +28,10 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base,
     }
 }
 
-void wifi_manager_init(const char* ssid, const char* password, wifi_connected_callback_t cb)
+void wifi_manager_init(wifi_connected_callback_t cb)
 {
     wifi_connected_cb = cb;
 
-    ESP_ERROR_CHECK(nvs_flash_init());
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
 
@@ -61,8 +56,8 @@ void wifi_manager_init(const char* ssid, const char* password, wifi_connected_ca
 
     wifi_config_t wifi_config = {
         .sta = {
-            .ssid = WIFI_SSID,
-            .password = WIFI_PASSWORD,
+            .ssid = CONFIG_ESP_WIFI_SSID,
+            .password = CONFIG_ESP_WIFI_PASSWORD,
             .threshold.authmode = WIFI_AUTH_WPA2_PSK,
         },
     };
@@ -71,7 +66,7 @@ void wifi_manager_init(const char* ssid, const char* password, wifi_connected_ca
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
     ESP_ERROR_CHECK(esp_wifi_start());
 
-    ESP_LOGI(TAG, "Wi-Fi inicializado e tentando conectar à rede: %s", WIFI_SSID);
+    ESP_LOGI(TAG, "Wi-Fi inicializado e tentando conectar à rede: %s", CONFIG_ESP_WIFI_SSID);
 }
 
 bool wifi_manager_is_connected(void)

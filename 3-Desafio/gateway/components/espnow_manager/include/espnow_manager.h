@@ -7,6 +7,9 @@
 // Inicializa ESP-NOW
 esp_err_t espnow_manager_init(void);
 
+// Adiciona um nó como peer
+esp_err_t espnow_manager_add_peer(const uint8_t *mac_addr);
+
 // Envia mensagem para um nó
 esp_err_t espnow_manager_send(const uint8_t *mac_addr, const espnow_message_t *message);
 

@@ -1,0 +1,16 @@
+menu "MQTT Configuration"
+
+    config BROKER_URL
+        string "Broker URL"
+        default "mqtt://broker.hivemq.com"
+        help
+            URL of the broker to connect to
+
+    config MQTT_BASE_TOPIC
+        string "Base topic"
+        default "home"
+        help
+            First part of the topics, as in home/2/1/set. In a public broker, use a
+            name of your own: anyone who knows the topic can control your relay.
+
+endmenu

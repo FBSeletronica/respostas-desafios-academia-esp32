@@ -1,35 +1,51 @@
-| Supported Targets | ESP32 | ESP32-C2 | ESP32-C3 | ESP32-C6 | ESP32-H2 | ESP32-P4 | ESP32-S2 | ESP32-S3 |
-| ----------------- | ----- | -------- | -------- | -------- | -------- | -------- | -------- | -------- |
+## Challenge 2 - Smart School Bell
 
-# _Sample project_
+**Board:** Franzininho WiFi LAB01 (ESP32-S2)  
+**ESP-IDF:** builds with 6.1 and 5.5
 
-(See the README.md file in the upper level 'examples' directory for more information about examples.)
+### What you need
 
-This is the simplest buildable example. The example is used by command `idf.py create-project`
-that copies the project to user specified path and set it's name. For more information follow the [docs page](https://docs.espressif.com/projects/esp-idf/en/latest/api-guides/build-system.html#start-a-new-project)
+The Franzininho WiFi LAB01 has everything: OLED display, buttons, RGB LED and buzzer. To hear the `.wav` files, connect an amplifier and a speaker to the DAC output, on GPIO18. Without them, the alarms still sound on the buzzer.
 
+### How to use
 
+1. Run `idf.py menuconfig` and set your network in *WiFi Configuration*. The time zone is in *NTP Configuration* and the default is Brasilia time.
+2. Run `idf.py build flash monitor`. The log shows the IP address of the board.
+3. Open this address in the browser and add an alarm for the next minutes. The list is saved in the board.
+4. At the set time, the buzzer plays and the green LED turns on for one second.
 
-## How to use example
-We encourage the users to use the example as a template for the new projects.
-A recommended way is to follow the instructions on a [docs page](https://docs.espressif.com/projects/esp-idf/en/latest/api-guides/build-system.html#start-a-new-project).
+| Button | Function |
+| --- | --- |
+| A (GPIO2) | Opens the menu and confirms |
+| B (GPIO3) | Emergency: red LED, sound and message on the display. Press A to leave |
+| Right (GPIO5) | On the main screen, turns the alarms on and off |
+| Left (GPIO6) | Goes back |
+| Up (GPIO7) and Down (GPIO4) | Move through the menu and the list of alarms |
 
-## Example folder contents
+The link at the bottom of the page shows the event log, with date and time.
 
-The project **sample_project** contains one source file in C language [main.c](main/main.c). The file is located in folder [main](main).
+Using another board? See [Using Another Board](../README.md#using-another-board).
 
-ESP-IDF projects are built using CMake. The project build configuration is contained in `CMakeLists.txt`
-files that provide set of directives and instructions describing the project's source files and targets
-(executable, library, or both). 
+When switching ESP-IDF versions, delete the `build` folder and the `sdkconfig` and `dependencies.lock` files before building. The board settings are restored from `sdkconfig.defaults`.
 
-Below is short explanation of remaining files in the project folder.
+### How it works
 
-```
-├── CMakeLists.txt
-├── main
-│   ├── CMakeLists.txt
-│   └── main.c
-└── README.md                  This is the file you are currently reading
-```
-Additionally, the sample project contains Makefile and component.mk files, used for the legacy Make based build system. 
-They are not used or needed when building with CMake and idf.py.
+Each function is a component in the `components` folder:
+
+- `wifi_manager` and `ntp_manager`: network and date and time.
+- `nvs_storage`: list of alarms saved in the NVS.
+- `alarm_manager`: compares the list with the current time.
+- `web_server`: page and API (`GET`, `POST` and `DELETE` on `/alarms`, and `GET /events`).
+- `event_log`: event log saved in the SPIFFS.
+- `buzzer_manager`, `alarm_audio_manager`, `led_rgb`, `display_manager` and `button_manager`: hardware of the board.
+
+`ssd1306` is a copy of [nopnop2002/esp-idf-ssd1306](https://github.com/nopnop2002/esp-idf-ssd1306).
+
+This code is part of the course "Academia ESP32 Profissional" by Fábio Souza
+The course is available on https://cursos.embarcados.com.br/cursos/academia-esp32-profissional/
+
+This example code Creative Commons Attribution 4.0 International License. When using the code, you must keep the above copyright notice, this list of conditions and the following disclaimer in the source code. (http://creativecommons.org/licenses/by/4.0/)
+
+    Author: Fábio Souza
+    This code is for teaching purposes only.
+    No warranty of any kind is provided.

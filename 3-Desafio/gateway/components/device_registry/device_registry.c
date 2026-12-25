@@ -1,6 +1,5 @@
 #include "device_registry.h"
 #include "common.h"
-#include "nvs_flash.h"
 #include "nvs.h"
 #include "esp_log.h"
 #include <string.h>
@@ -16,7 +15,7 @@ static size_t registry_size = 0;
 static nvs_handle_t s_nvs_handle;
 
 // Carrega os dispositivos salvos da NVS
-static void load_registry_from_nvs()
+static void load_registry_from_nvs(void)
 {
     size_t required_size = sizeof(registry);
     esp_err_t err = nvs_get_blob(s_nvs_handle, NVS_KEY, registry, &required_size);
@@ -32,10 +31,19 @@ static void load_registry_from_nvs()
 // Inicializa o registro de dispositivos
 esp_err_t device_registry_init(void)
 {
-    ESP_ERROR_CHECK(nvs_flash_init());
     ESP_ERROR_CHECK(nvs_open(NVS_NAMESPACE, NVS_READWRITE, &s_nvs_handle));
     load_registry_from_nvs();
     return ESP_OK;
+}
+
+// Lê um dispositivo pela posição no registro
+status_t device_registry_get(size_t index, device_info_t *device_out)
+{
+    if (index >= registry_size) {
+        return STATUS_NOT_FOUND;
+    }
+    *device_out = registry[index];
+    return STATUS_OK;
 }
 
 // Procura um dispositivo pelo endereço MAC

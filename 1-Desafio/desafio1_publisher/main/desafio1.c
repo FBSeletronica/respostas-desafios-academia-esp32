@@ -55,14 +55,14 @@ void app_main(void)
 
     //initialize wifi
     ESP_ERROR_CHECK(wifi_init_sta());                                 //initialize wifi station mode                                                           
-    ESP_LOGI(TAG, "ESP_WIFI_MODE_STA iniciado...");                     //log wifi station mode started 
+    ESP_LOGI(TAG, "Wi-Fi started...");                     //log wifi station mode started 
 
     //initialize mqtt
     mqtt_app_start();                                                   //start mqtt client 
-    ESP_LOGI(TAG, "MQTT iniciado...");                                  //log mqtt started
+    ESP_LOGI(TAG, "MQTT started...");                                  //log mqtt started
 
     // Wait for the MQTT connection to be established
-    if (!xSemaphoreTake(xSemaphoreMqttConnected, pdMS_TO_TICKS(10000)) == pdTRUE)
+    if (xSemaphoreTake(xSemaphoreMqttConnected, pdMS_TO_TICKS(10000)) != pdTRUE)
     {
         ESP_LOGE(TAG, "Failed to connect to MQTT broker");
         return;
@@ -85,20 +85,20 @@ void app_main(void)
 
             char temperature_str[10];                                           //string to store temperature      
             sprintf(temperature_str,"%d",temperature/10);                       //convert temperature to string
-            mqtt_app_publish("esp32/temperature",temperature_str,1,1);          //puyblis message "25" to topic "esp32/temperature" with qos 0 and retain 0
+            mqtt_app_publish(CONFIG_MQTT_BASE_TOPIC "/temperature",temperature_str,1,1);
 
             char humidity_str[10];                                              //string to store humidity
             sprintf(humidity_str,"%d",humidity/10);                                //convert humidity to string
-            mqtt_app_publish("esp32/humidity",humidity_str,1,1);                //publish message "50" to topic "esp32/humidity" with qos 0 and retain 0
+            mqtt_app_publish(CONFIG_MQTT_BASE_TOPIC "/humidity",humidity_str,1,1);
 
             //check if temperature or humidity is higher than the threshold
             if(temperature/10>TEMPERATURE_HIGH || humidity/10>HUMIDITY_HIGH)                                    
             {
-                mqtt_app_publish("esp32/alert","1",1,1);               
+                mqtt_app_publish(CONFIG_MQTT_BASE_TOPIC "/alert","1",1,1);               
             }
             else
             {
-                mqtt_app_publish("esp32/alert","0",1,1);                
+                mqtt_app_publish(CONFIG_MQTT_BASE_TOPIC "/alert","0",1,1);                
             }
         }
         else

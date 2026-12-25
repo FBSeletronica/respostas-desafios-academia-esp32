@@ -1,0 +1,10 @@
+menu "NTP Configuration"
+
+    config TIMEZONE
+        string "Time zone (POSIX format)"
+        default "<-03>3"
+        help
+            Use the POSIX format. <-03>3 is the Brasilia time (UTC-3).
+            Names such as America/Sao_Paulo do not work in the ESP32.
+
+endmenu

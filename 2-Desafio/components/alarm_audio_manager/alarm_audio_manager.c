@@ -13,7 +13,7 @@
 #define WAV_HEADER_SIZE 44
 
 static dac_continuous_handle_t dac_handle = NULL;
-static bool is_playing = false;
+static volatile bool is_playing = false;
 static TaskHandle_t audio_task_handle = NULL;
 
 static const char *audio_paths[] = {
@@ -56,6 +56,7 @@ static void audio_task(void *param) {
 }
 
 void alarm_audio_manager_init(void) {
+    // DAC canal 1: GPIO18 no ESP32-S2. Precisa de um amplificador e alto-falante
     dac_continuous_config_t cfg = {
         .chan_mask = DAC_CHANNEL_MASK_CH1,
         .desc_num = 4,
@@ -79,6 +80,10 @@ esp_err_t alarm_audio_manager_play(alarm_audio_type_t type) {
     if (is_playing || audio_task_handle != NULL) {
         ESP_LOGW(TAG, "Áudio já está sendo reproduzido");
         return ESP_FAIL;
+    }
+
+    if (dac_handle == NULL) {
+        return ESP_ERR_INVALID_STATE;
     }
 
     if (type < 0 || type >= sizeof(audio_paths) / sizeof(audio_paths[0])) {

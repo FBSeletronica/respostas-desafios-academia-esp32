@@ -13,6 +13,7 @@ idf_component_register(
         web_server
         spiffs
         alarm_audio_manager
+        event_log
 )
 
 spiffs_create_partition_image(spiffs ../spiffs FLASH_IN_PROJECT)
