@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LAB01</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; padding-top: 2rem; }
+    button { font-size: 1.2rem; padding: 0.8rem 1.6rem; }
+  </style>
+</head>
+<body>
+  <h1>Franzininho WiFi LAB01</h1>
+  <p>LDR: <strong id="ldr">-</strong></p>
+  <button id="led" disabled>LED</button>
+  <p id="error"></p>
+  <script>
+    const button = document.getElementById("led");
+    let ledOn = false;
+
+    async function request(url, options) {
+      try {
+        const response = await fetch(url, options);
+        if (!response.ok) throw new Error(response.status);
+        const status = await response.json();
+        ledOn = status.led;
+        button.textContent = ledOn ? "Turn LED off" : "Turn LED on";
+        button.disabled = false;
+        document.getElementById("ldr").textContent = status.ldr;
+        document.getElementById("error").textContent = "";
+      } catch (e) {
+        button.disabled = true;
+        document.getElementById("error").textContent = "No response from the board";
+      }
+    }
+
+    button.onclick = () => request("/api/v1/led", { method: "POST", body: JSON.stringify({ on: !ledOn }) });
+    setInterval(() => request("/api/v1/status"), 2000);
+    request("/api/v1/status");
+  </script>
+</body>
+</html>
