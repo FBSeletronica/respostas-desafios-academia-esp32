@@ -11,3 +11,12 @@ One possible solution for each lab of the course. Try to do the lab before looki
 | [freertos-task-monitor](freertos-task-monitor) | Task control | FreeRTOS |
 | [freertos-queue-buttons](freertos-queue-buttons) | Buttons with queue | FreeRTOS |
 | [freertos-event-group-button](freertos-event-group-button) | Event group with button | FreeRTOS |
+| [logging-system](logging-system) | Logging | Hello World |
+| [math-component](math-component) | Math component | Components |
+| [dac-waveforms](dac-waveforms) | Waveforms with the DAC | DAC |
+| [wifi-https-request](wifi-https-request) | WiFi HTTP request | WiFi |
+| [esp-now-ack-sender](esp-now-ack-sender) and [esp-now-ack-receiver](esp-now-ack-receiver) | ESP-NOW with confirmation | ESP-NOW |
+| [light-sleep-touch-wakeup](light-sleep-touch-wakeup) | Light sleep with touch wakeup | Low power |
+| [custom-partitions](custom-partitions) | Custom partitions | Memories |
+| [nvs-password](nvs-password) | Saving the password in NVS | Memories |
+| [oled-display](oled-display) | OLED display | Displays |
