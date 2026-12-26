@@ -1,0 +1,16 @@
+menu "Doorbell Configuration"
+
+    config DOORBELL_SETUP_PASSWORD
+        string "Password of the setup network"
+        default "doorbell"
+        help
+            The network created by the board during the setup. Use at least 8 characters.
+
+    config DOORBELL_STAY_AWAKE
+        bool "Test mode: wait instead of entering deep sleep"
+        default y
+        help
+            In deep sleep, the USB port of the ESP32-S2 disappears and the monitor closes.
+            Use the test mode to follow the log and disable it to use the battery.
+
+endmenu

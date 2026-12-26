@@ -1,0 +1,26 @@
+menu "Update Manager Configuration"
+
+    config ESP_WIFI_SSID
+        string "WiFi SSID"
+        default "myssid"
+
+    config ESP_WIFI_PASSWORD
+        string "WiFi Password"
+        default "mypassword"
+
+    config UPDATE_SERVER_URL
+        string "Update server"
+        default "http://192.168.0.10:8070"
+        help
+            Address of the computer with the updates, without the final slash.
+            Use https:// in products.
+
+    config UPDATE_USER
+        string "User of the update page"
+        default "admin"
+
+    config UPDATE_PASSWORD
+        string "Password of the update page"
+        default "change-me"
+
+endmenu

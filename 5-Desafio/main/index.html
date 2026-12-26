@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Update Manager</title>
+  <style>
+    body { font-family: sans-serif; max-width: 34rem; margin: 1.5rem auto; padding: 0 1rem; }
+    select, button { box-sizing: border-box; width: 100%; padding: 0.6rem; font-size: 1rem; margin-top: 0.6rem; }
+    progress { width: 100%; }
+    pre { background: #eee; color: #222; padding: 0.8rem; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Update Manager</h1>
+  <p><strong id="message">Loading...</strong></p>
+  <p>Firmware: <span id="firmware">-</span><br>Files: <span id="files">-</span></p>
+
+  <h2>Update</h2>
+  <select id="type">
+    <option value="firmware">Full firmware</option>
+    <option value="delta">Delta OTA</option>
+    <option value="files">Files (SPIFFS)</option>
+  </select>
+  <select id="version"></select>
+  <button id="install" disabled>Install</button>
+  <button id="refresh">Refresh the list</button>
+  <progress id="progress" max="100" value="0" hidden></progress>
+  <p id="detail"></p>
+
+  <h2>Changelog</h2>
+  <pre id="changelog"></pre>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const typeNames = { firmware: "Version", delta: "To version", files: "Files" };
+    let updates = [];
+    let running = false;
+    let filesVersion;
+    let firmwareVersion;
+
+    function showVersions() {
+      const list = updates.filter(u => u.type === $("type").value);
+      $("version").replaceChildren(...list.map(u => {
+        const text = `${typeNames[u.type]} ${u.version}` + (u.from ? ` (from ${u.from})` : "");
+        const option = new Option(u.available ? text : `${text} - not for this firmware`, u.id);
+        option.disabled = !u.available;
+        return option;
+      }));
+      const first = list.find(u => u.available);
+      if (first) $("version").value = first.id;
+      $("install").disabled = running || !first;
+    }
+
+    async function loadUpdates() {
+      try {
+        const response = await fetch("/api/updates");
+        if (!response.ok) throw new Error(await response.text());
+        updates = await response.json();
+        $("detail").textContent = updates.length ? "" : "No updates on the server";
+      } catch (e) {
+        updates = [];
+        $("detail").textContent = e.message;
+      }
+      showVersions();
+    }
+
+    async function loadChangelog() {
+      const response = await fetch("/changelog");
+      $("changelog").textContent = response.ok ? await response.text() : "No changelog";
+    }
+
+    async function loadStatus() {
+      try {
+        const status = await (await fetch("/api/status")).json();
+        $("message").textContent = status.message;
+        $("firmware").textContent = status.firmware;
+        $("files").textContent = status.files;
+        const wasRunning = running;
+        running = status.state === "running";
+        $("progress").hidden = !running;
+        $("progress").value = status.progress;
+        if (status.state !== "idle" && (running || wasRunning)) $("detail").textContent = status.detail;
+        if (running) $("install").disabled = true;
+        else if (wasRunning) showVersions();
+        if (!running && status.files !== filesVersion) {
+          filesVersion = status.files;
+          await loadChangelog();
+        }
+        if (status.firmware !== firmwareVersion) {    // Page opened or new firmware: the deltas change
+          firmwareVersion = status.firmware;
+          await loadUpdates();
+        }
+      } catch (e) {
+        $("message").textContent = "Waiting for the board...";
+        filesVersion = undefined;
+      }
+      setTimeout(loadStatus, running ? 500 : 2000);
+    }
+
+    $("type").onchange = showVersions;
+    $("refresh").onclick = loadUpdates;
+    $("install").onclick = async () => {
+      const update = updates.find(u => u.id === Number($("version").value));
+      if (!update) return;
+      $("install").disabled = true;
+      try {
+        const body = JSON.stringify({ id: update.id, file: update.file });
+        const response = await fetch("/api/update", { method: "POST", body });
+        if (!response.ok) throw new Error(await response.text());
+        running = true;
+        $("detail").textContent = "Downloading";
+      } catch (e) {
+        $("detail").textContent = e.message;
+        showVersions();
+      }
+    };
+
+    loadStatus();
+  </script>
+</body>
+</html>
