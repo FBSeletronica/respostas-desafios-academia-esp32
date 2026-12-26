@@ -30,7 +30,7 @@ void settings_load(settings_t *settings)
 {
     *settings = (settings_t) {
         .device = "Front door",
-        .broker = "mqtt://mqtt.eclipseprojects.io",
+        .broker = "mqtt://broker.hivemq.com",
         .topic = "academia-esp32/change-me/doorbell",
     };
 

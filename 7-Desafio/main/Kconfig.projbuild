@@ -10,7 +10,7 @@ menu "Data Logger Configuration"
 
     config LOGGER_BROKER_URL
         string "Broker URL"
-        default "mqtt://mqtt.eclipseprojects.io"
+        default "mqtt://broker.hivemq.com"
 
     config LOGGER_TOPIC
         string "MQTT topic"
