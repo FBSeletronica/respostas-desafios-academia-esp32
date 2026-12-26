@@ -1,0 +1,14 @@
+menu "Example Configuration"
+
+    config ESP_WIFI_SSID
+        string "WiFi SSID"
+        default "myssid"
+
+    config ESP_WIFI_PASSWORD
+        string "WiFi Password"
+        default "mypassword"
+
+    config ESP_MAXIMUM_RETRY
+        int "Maximum retry"
+        default 5
+endmenu

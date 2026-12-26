@@ -20,3 +20,10 @@ One possible solution for each lab of the course. Try to do the lab before looki
 | [custom-partitions](custom-partitions) | Custom partitions | Memories |
 | [nvs-password](nvs-password) | Saving the password in NVS | Memories |
 | [oled-display](oled-display) | OLED display | Displays |
+| [uart-command-terminal](uart-command-terminal) | UART command terminal | Serial communication |
+| [gptimer-adjustable-blink](gptimer-adjustable-blink) | Adjustable blink | GPTimer |
+| [json-exchange-rate](json-exchange-rate) | Dollar exchange rate | JSON |
+| [mqtt-led-state](mqtt-led-state) | LED control and state | MQTT |
+| [rest-api-led-ldr](rest-api-led-ldr) | REST API for the LED and the LDR | REST API and mDNS |
+| [debug-three-failures](debug-three-failures) | Find the three failures | Debug |
+| [ble-led-state](ble-led-state) | LED state with Bluetooth LE | Bluetooth |
