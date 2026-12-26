@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Doorbell</title>
+  <style>
+    body { font-family: sans-serif; max-width: 24rem; margin: 1.5rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: 0.8rem; }
+    input, button { box-sizing: border-box; width: 100%; padding: 0.6rem; font-size: 1rem; }
+    button { margin-top: 1.2rem; }
+  </style>
+</head>
+<body>
+  <h1>Smart Doorbell</h1>
+  <form id="form">
+    <label>Wi-Fi network <input name="ssid" maxlength="32" required></label>
+    <label>Password <input name="password" type="password" maxlength="64"></label>
+    <label>Name of this doorbell <input name="device" maxlength="32" required></label>
+    <label>MQTT broker <input name="broker" maxlength="96" required></label>
+    <label>MQTT topic <input name="topic" maxlength="96" required></label>
+    <button>Save</button>
+  </form>
+  <p id="message"></p>
+  <script>
+    const form = document.getElementById("form");
+    const message = document.getElementById("message");
+
+    fetch("/api/settings").then(r => r.json()).then(settings => {
+      for (const name in settings) form.elements[name].value = settings[name];
+      if (settings.ssid) form.elements.password.placeholder = "Leave empty to keep the saved password";
+    });
+
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const body = JSON.stringify(Object.fromEntries(new FormData(form)));
+      try {
+        const response = await fetch("/api/settings", { method: "POST", body });
+        message.textContent = response.ok ? "Saved. The doorbell will restart." : await response.text();
+      } catch (e) {
+        message.textContent = "No response from the doorbell";
+      }
+    };
+  </script>
+</body>
+</html>

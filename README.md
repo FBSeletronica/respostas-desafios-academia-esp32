@@ -12,6 +12,8 @@ https://cursos.embarcados.com.br/cursos/academia-esp32-profissional/
 | [1-Desafio](1-Desafio) | Environmental monitoring with MQTT |
 | [2-Desafio](2-Desafio) | Smart school bell |
 | [3-Desafio](3-Desafio) | Home automation with ESP-NOW and MQTT |
+| [4-Desafio](4-Desafio) | Smart doorbell |
+| [5-Desafio](5-Desafio) | Updates with version detection |
 | [6-Desafio](6-Desafio) | Smart plug with ESP RainMaker |
 | [7-Desafio](7-Desafio) | Battery data logger |
 
@@ -37,4 +39,4 @@ The projects are configured for the Franzininho WiFi LAB01 (ESP32-S2). To use an
 
 3. **Change the pins** in the code or in `menuconfig`.
 
-4. **Check the DAC.** Challenge 2 uses the DAC, which exists only in the ESP32 and ESP32-S2.
+4. **Check the DAC.** Challenges 2 and 4 use the DAC, which exists only in the ESP32 and ESP32-S2.
