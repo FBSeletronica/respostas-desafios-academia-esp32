@@ -1,0 +1,26 @@
+menu "Waveform Configuration"
+
+    choice WAVE_TYPE
+        prompt "Waveform"
+        default WAVE_SINE
+
+        config WAVE_SINE
+            bool "Sine"
+        config WAVE_TRIANGLE
+            bool "Triangle"
+        config WAVE_SAWTOOTH
+            bool "Sawtooth"
+    endchoice
+
+    config WAVE_FREQ_HZ
+        int "Frequency (Hz)"
+        range 50 1000
+        default 500
+
+    config WAVE_PEAK
+        int "Peak value (1 to 255)"
+        range 1 255
+        default 255
+        help
+            Highest value sent to the DAC. 255 is close to the supply voltage.
+endmenu

@@ -1,0 +1,6 @@
+# Name,   Type, SubType, Offset, Size
+nvs,      data, nvs,     ,       24K,
+phy_init, data, phy,     ,       4K,
+factory,  app,  factory, ,       1536K,
+storage,  data, fat,     ,       512K,
+files,    data, spiffs,  ,       256K,
