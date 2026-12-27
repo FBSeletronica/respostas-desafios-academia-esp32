@@ -2,3 +2,5 @@
 CONFIG_BT_ENABLED=n
 # Logs through the native USB port (Franzininho WiFi)
 CONFIG_ESP_CONSOLE_USB_CDC=y
+# The ESP32-S2 gets its certificates by self claiming, which does not work with challenge response
+CONFIG_ESP_RMAKER_ENABLE_CHALLENGE_RESPONSE=n
